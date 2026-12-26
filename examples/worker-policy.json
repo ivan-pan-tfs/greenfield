@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "acknowledgedPolicyBoundary": false,
+  "tools": [
+    "read"
+  ],
+  "extensions": []
+}

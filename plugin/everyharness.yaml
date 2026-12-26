@@ -1,0 +1,19 @@
+name: greenfield
+version: 0.1.0
+description: Greenfield portable skills; Pi and OMP primary
+license: Apache-2.0
+bootstrap:
+  skill: using-greenfield
+components:
+  skills: skills
+harnesses:
+  exclude:
+    - claude-code
+    - cursor
+    - devin
+    - kimi
+    - gemini
+    - opencode
+    - agent-plugins-1.0
+    - agents-marketplace
+    - muse

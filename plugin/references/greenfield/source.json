@@ -1,0 +1,7 @@
+{
+  "name": "Greenfield",
+  "repository": "https://github.com/prime-radiant-inc/greenfield",
+  "license": "Apache-2.0",
+  "upstreamMergeBase": "6e6d4b425fe9082d469493d64a5b8e12b15dc9da",
+  "sourceTreeHash": "9bc9b701d756096ecad98ead09842da93619b6aa347232f6b51227e9830c62fd"
+}

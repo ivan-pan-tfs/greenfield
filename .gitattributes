@@ -1,0 +1,3 @@
+# Generated methodology copies retain upstream source formatting.
+plugin/skills/** -whitespace
+plugin/references/** -whitespace

@@ -1,0 +1,19 @@
+{
+  "name": "greenfield",
+  "version": "0.1.0",
+  "description": "Greenfield portable skills; Pi and OMP primary",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./.opencode/plugins/greenfield.js",
+  "pi": {
+    "extensions": [
+      "./.pi/extensions/greenfield.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "keywords": [
+    "pi-package"
+  ]
+}

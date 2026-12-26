@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-26T08:03:56.340Z",
+  "reports": [
+    {
+      "host": "pi",
+      "status": "passed",
+      "modelRequests": 0,
+      "commands": [
+        "greenfield-analyze",
+        "greenfield-sanitize"
+      ],
+      "stderr": null
+    },
+    {
+      "host": "omp",
+      "status": "passed",
+      "modelRequests": 0,
+      "commands": [
+        "greenfield-analyze",
+        "greenfield-sanitize"
+      ],
+      "stderr": null
+    }
+  ]
+}

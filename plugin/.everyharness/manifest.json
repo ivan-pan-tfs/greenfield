@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "tool": "everyharness@1.1.1",
+  "files": {
+    ".codex-plugin/plugin.json": {
+      "sha256": "eb0ab17da247493346d506f7bf9e567f3405a19f6f5055b722208827c761dcdc"
+    },
+    ".hermes-plugin/__init__.py": {
+      "sha256": "552e118e9aa0a9181750c5da8948ba919a53671fa948237aba38470659d0774f"
+    },
+    ".hermes-plugin/plugin.yaml": {
+      "sha256": "17ff006e12f5f09783e9212291fa0819ef967d0da27406030cac24838f5851ad"
+    },
+    ".pi/extensions/greenfield.ts": {
+      "sha256": "1e8db097bd13300e436b7463a4655c9a5951bce9e09850064d4427204fffc49f"
+    },
+    "docs/install/codex.md": {
+      "sha256": "cc22354697bd9f176054fc8b5f721e13ba0c1d00f6963ec742631cf8b478d282"
+    },
+    "docs/install/hermes.md": {
+      "sha256": "c8da1b080b7666352f1f31b887606971afcdb3f3a1d9f234480d9f4bd811330e"
+    },
+    "docs/install/pi.md": {
+      "sha256": "27be4686378ebe3d9e2e5bb2a9391936ece4fb740fef181f5f9e4331f7e9d568"
+    },
+    "docs/support-matrix.md": {
+      "sha256": "23afba394ff404dc02bab314867a7fe9b6384bae7c47d40827ab6db57aaec99b"
+    },
+    "package.json": {
+      "sha256": "d6e586c67c52e55f1630cd0e6fc3ef6a7c0bc75fda7efc483d4ccb0bb34c0324"
+    }
+  }
+}

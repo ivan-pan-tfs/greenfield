@@ -1,0 +1,35 @@
+{
+  "name": "greenfield",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Greenfield analysis and sanitization for Pi and Oh My Pi",
+  "license": "Apache-2.0",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "agent-skills",
+    "greenfield"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/workflows.ts",
+      "./plugin/.pi/extensions/greenfield.ts"
+    ],
+    "skills": [
+      "./plugin/skills"
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "generate": "npm run build && everyharness generate --dir plugin",
+    "test": "node --test tests/*.test.mjs",
+    "check": "npm run build && everyharness check --dir plugin && npm test",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "devDependencies": {
+    "everyharness": "1.1.1"
+  }
+}
