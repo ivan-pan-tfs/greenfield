@@ -1,6 +1,6 @@
 # Independent Pi / Oh My Pi port
 
-This is a fork of Prime Radiant's Greenfield, with additive Pi/OMP conversion assets. The original README, license, skills, commands and agents remain upstream files. This document and docs/pi-omp.md describe the port; upstream's README still describes its original host.
+This is a fork of Prime Radiant's Greenfield, with additive Pi/OMP conversion assets. The original README, license, skills, commands and agents remain upstream files. One exception: `commands/analyze.md` carries a local fix so the Layer 2, 3, 4 and 7 gate scripts no longer pass on zero or missing counts (covered by `tests/gates.test.mjs`); keep it when merging upstream until upstream has an equivalent fix. This document and docs/pi-omp.md describe the port; upstream's README still describes its original host.
 
 ## Layout and source of truth
 

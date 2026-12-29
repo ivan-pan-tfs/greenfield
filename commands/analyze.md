@@ -608,7 +608,9 @@ if [ ! -f "workspace/raw/synthesis/module-map.md" ]; then
   echo "LAYER 2 GATE FAILED: module-map.md does not exist."
   GATE_FAIL=1
 else
-  module_count=$(grep -c "^### " workspace/raw/synthesis/module-map.md 2>/dev/null || echo 0)
+  # grep -c prints 0 itself when nothing matches; "|| echo 0" would add a second line
+  module_count=$(grep -c "^### " workspace/raw/synthesis/module-map.md 2>/dev/null)
+  module_count=${module_count:-0}
   if [ "$module_count" -eq 0 ]; then
     echo "LAYER 2 GATE FAILED: module-map.md contains no module definitions."
     GATE_FAIL=1
@@ -697,11 +699,15 @@ Documents:
 GATE_FAIL=0
 
 # ALL modules must have specs - not just P0!
-total_modules=$(grep -cP "^### " workspace/raw/synthesis/module-map.md)
+total_modules=$(grep -c "^### " workspace/raw/synthesis/module-map.md 2>/dev/null)
+total_modules=${total_modules:-0}
 spec_count=$(ls workspace/raw/specs/modules/*.md 2>/dev/null | wc -l | tr -d ' ')
 echo "Modules in map: $total_modules"
 echo "Specs written: $spec_count"
-if [ "$spec_count" -lt "$total_modules" ]; then
+if [ "$total_modules" -eq 0 ]; then
+  echo "LAYER 3 GATE FAILED: module-map.md is missing or contains no module definitions."
+  GATE_FAIL=1
+elif [ "$spec_count" -lt "$total_modules" ]; then
   echo "LAYER 3 GATE FAILED: Missing specs for $(($total_modules - $spec_count)) modules."
   GATE_FAIL=1
 fi
@@ -873,7 +879,8 @@ echo "Acceptance criteria: $ac_count files"
 
 # Test vectors must contain concrete input/output pairs
 if [ "$tv_count" -gt 0 ]; then
-  pair_count=$(grep -c "Input\|Expected" workspace/raw/specs/test-vectors/*.md 2>/dev/null || echo 0)
+  # cat first: grep -c on several files prints one count per file, not a total
+  pair_count=$(cat workspace/raw/specs/test-vectors/*.md 2>/dev/null | grep -c "Input\|Expected")
   if [ "$pair_count" -eq 0 ]; then
     echo "LAYER 4 GATE FAILED: Test vectors contain no concrete input/output pairs."
     GATE_FAIL=1
@@ -1189,7 +1196,8 @@ Batch the 22 raw module specs into groups of 4-5. For each batch, dispatch `gree
 ```bash
 # Check for P0 issues (critical path behaviors that were lost or weakened)
 for report in workspace/raw/audit/fidelity-batch-*.md; do
-  p0_issues=$(grep -c 'P0-CRITICAL\|P0-WEAKENED' "$report" 2>/dev/null || echo 0)
+  [ -s "$report" ] || { echo "BLOCKED: Missing or empty fidelity report: $report"; continue; }
+  p0_issues=$(grep -c 'P0-CRITICAL\|P0-WEAKENED' "$report")
   [ "$p0_issues" -gt 0 ] && echo "BLOCKED: P0 fidelity issues in $report"
 done
 ```
