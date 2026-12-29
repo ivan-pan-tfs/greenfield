@@ -98,3 +98,38 @@ for (const file of ['commands/analyze.md', 'plugin/skills/greenfield-analyze/SKI
     });
   }
 }
+
+for (const file of ['commands/analyze.md', 'plugin/skills/greenfield-analyze/SKILL.md']) {
+  for (const [name, marker, report, label] of [
+    ['Gate 1', 'Verification failed', 'raw/specs/verification-report.md', 'Status'],
+    ['Gate 1b', 'Source completeness FAIL', 'raw/audit/source-to-spec-completeness.md', 'Verdict'],
+    ['Gate 2', 'Spec review failed', 'raw/specs/review-notes.md', 'Status'],
+  ]) {
+    for (const [case_, content, blocked] of [
+      ['accepts an overall PASS', `## ${label}: PASS\n0 FAIL findings\n`, false],
+      ['rejects a FAIL beside a passing line', `${label}: FAIL\n- ${label}: PASS\n`, true],
+      ['rejects an unfilled template', `## ${label}: PASS | FAIL\n`, true],
+      ['rejects a report without a result', 'looks fine\n', true],
+    ]) {
+      test(`${file}: ${name} ${case_}`, async t => {
+        const run = await gate(t, file, marker, { [report]: content });
+        assert.equal(run.stdout.includes('BLOCKED'), blocked, run.stdout + run.stderr);
+      });
+    }
+  }
+}
+
+for (const [command, skill] of [
+  ['commands/analyze.md', 'skills/validation-methodology/SKILL.md'],
+  ['plugin/skills/greenfield-analyze/SKILL.md', 'plugin/skills/validation-methodology/SKILL.md'],
+]) {
+  test(`${command}: Gate 1 asks only for criteria the methodology defines`, async () => {
+    const prompt = (await readFile(join(repository, command), 'utf8')).split('\n').find(l => l.includes('Role: spec-verifier'));
+    const defined = [...(await readFile(join(repository, skill), 'utf8')).matchAll(/^- \[ \] \*\*G1-(\d+)/gm)].map(m => Number(m[1]));
+    assert.ok(defined.length > 0);
+    assert.deepEqual(defined, defined.map((_, i) => i + 1));
+    assert.ok(prompt.includes(`G1-1 through G1-${defined.length}`));
+    assert.doesNotMatch(prompt, /#\d|All \d+ pass criteria/);
+    assert.ok(prompt.includes('`Status: PASS` or `Status: FAIL`'), 'the gate script reads this line');
+  });
+}

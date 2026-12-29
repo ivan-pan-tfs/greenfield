@@ -742,21 +742,29 @@ echo "LAYER 3 GATE PASSED: All module specs, journeys, and contracts verified."
 ## Gate 1: Verification (QUALITY GATE)
 
 Dispatch `greenfield:analyzer`:
-- Prompt: "Role: spec-verifier (Gate 1). Follow the **validation-methodology skill** for gate criteria and confidence thresholds. Process: (1) Extract all verifiable claims from every spec, grouped by topic. (2) Detect contradictions between specs. (3) Spot-check crypto, constants, field names against source code. (4) Gap analysis — could someone reimplement from these specs alone? (5) Research-derived checks #8-14. (6) Provenance verification — citation coverage per module. (7) Confidence distribution — thresholds per module. Workspace: `<workspace-path>`. Read all specs in `workspace/raw/specs/` and cross-check against source artifacts in `workspace/raw/source/`. Write verification report to `workspace/raw/specs/verification-report.md`. All 14 pass criteria must be evaluated."
+- Prompt: "Role: spec-verifier (Gate 1). Follow the **validation-methodology skill** for the Gate 1 criteria. Process: (1) Extract all verifiable claims from every spec, grouped by topic. (2) Detect contradictions between specs. (3) Spot-check crypto, constants, field names against source code. (4) Gap analysis — could someone reimplement from these specs alone? (5) Provenance verification — citation coverage per module. (6) Confidence distribution — flag any module dominated by assumed claims. (7) Module coverage — every module in `workspace/raw/synthesis/module-map.md` has a spec. Workspace: `<workspace-path>`. Read all specs in `workspace/raw/specs/` and cross-check against source artifacts in `workspace/raw/source/`. Write verification report to `workspace/raw/specs/verification-report.md`. Evaluate every criterion, G1-1 through G1-6, and include a line reading exactly `Status: PASS` or `Status: FAIL`."
 - Commit: `[gate:spec-verifier] Verification report - PASS|FAIL`
 
 The verifier:
 1. Extracts all factual claims from every module spec
 2. Cross-checks claims between specs for contradictions (e.g., one spec says "MD5", another says "SHA-256")
 3. Spot-checks key claims against the actual source code (crypto operations, constants, field names)
-4. Identifies gaps that would block reimplementation (missing test vectors, undocumented schemas, etc.)
+4. Identifies gaps that would block reimplementation (undocumented schemas, undefined formats, etc.; test vectors come in Layer 4)
 5. **Provenance verification:** checks that every behavioral claim has a provenance citation, validates citation coverage percentage
 
 ### Gate Check
 
 ```bash
+# True only if the report has at least one "<label>: PASS" line and no other value for that label.
+# Prose that mentions FAIL is ignored; a missing report or verdict does not pass.
+verdict_pass() {
+  local lines
+  lines=$(grep -iE "^[[:space:]>#*-]*$2[*]*:" "$1" 2>/dev/null | tr -d ' \t\r>#*`-')
+  [ -n "$lines" ] && ! printf '%s\n' "$lines" | grep -qivE "^$2:PASS([^[:alpha:]|/].*)?$"
+}
+
 [ -f "workspace/raw/specs/verification-report.md" ] || { echo "BLOCKED: No verification report"; exit 1; }
-grep -q "Status: PASS" workspace/raw/specs/verification-report.md || { echo "BLOCKED: Verification failed"; }
+verdict_pass workspace/raw/specs/verification-report.md Status || { echo "BLOCKED: Verification failed"; }
 ```
 
 ### Remediation Loop (up to 3 attempts)
@@ -768,7 +776,7 @@ max_attempts=3
 while [ $attempt -lt $max_attempts ]; do
   # Run spec-verifier
   # If PASS: tag and proceed
-  if grep -q "Status: PASS" workspace/raw/specs/verification-report.md; then
+  if verdict_pass workspace/raw/specs/verification-report.md Status; then
     git tag -a gate-1-pass -m "Gate 1 passed: spec-verifier"
     break
   fi
@@ -807,8 +815,16 @@ Dispatch `greenfield:analyzer`:
 ### Gate Check
 
 ```bash
+# True only if the report has at least one "<label>: PASS" line and no other value for that label.
+# Prose that mentions FAIL is ignored; a missing report or verdict does not pass.
+verdict_pass() {
+  local lines
+  lines=$(grep -iE "^[[:space:]>#*-]*$2[*]*:" "$1" 2>/dev/null | tr -d ' \t\r>#*`-')
+  [ -n "$lines" ] && ! printf '%s\n' "$lines" | grep -qivE "^$2:PASS([^[:alpha:]|/].*)?$"
+}
+
 [ -f "workspace/raw/audit/source-to-spec-completeness.md" ] || { echo "BLOCKED: No completeness report"; exit 1; }
-grep -q "Verdict: PASS" workspace/raw/audit/source-to-spec-completeness.md || { echo "BLOCKED: Source completeness FAIL"; }
+verdict_pass workspace/raw/audit/source-to-spec-completeness.md Verdict || { echo "BLOCKED: Source completeness FAIL"; }
 ```
 
 ### Remediation
@@ -902,7 +918,7 @@ echo "LAYER 4 GATE PASSED: Test vectors, test specs, and acceptance criteria ver
 ## Gate 2: Spec Review (QUALITY GATE)
 
 Dispatch `greenfield:analyzer`:
-- Prompt: "Role: spec-reviewer (Gate 2). Follow the **validation-methodology skill** for Gate 2 criteria and DOD. Process: (1) Check for implementation leakage — flag specific algorithms, data structures, design patterns by name, code structure descriptions. (2) Check inter-spec contradictions. (3) Check completeness — every component has docs, every behavior has tests. (4) Check clarity — flag 'usually', 'typically', 'generally'. (5) Check acceptance criteria — every module has ACs, valid format, P0 ACs have test vectors. (6) Check provenance in validation artifacts. (7) Check contamination in validation artifacts. Workspace: `<workspace-path>`. Read all specs in `workspace/raw/specs/`. Write review report to `workspace/raw/specs/review-notes.md`. Review specs ONLY — do NOT read source code. NEVER use WebSearch or WebFetch."
+- Prompt: "Role: spec-reviewer (Gate 2). Follow the **validation-methodology skill** for Gate 2 criteria and DOD. Process: (1) Check for implementation leakage — flag specific algorithms, data structures, design patterns by name, code structure descriptions. (2) Check inter-spec contradictions. (3) Check completeness — every component has docs, every behavior has tests. (4) Check clarity — flag 'usually', 'typically', 'generally'. (5) Check acceptance criteria — every module has ACs, valid format, P0 ACs have test vectors. (6) Check provenance in validation artifacts. (7) Check contamination in validation artifacts. Workspace: `<workspace-path>`. Read all specs in `workspace/raw/specs/`. Write review report to `workspace/raw/specs/review-notes.md`, including a line reading exactly `Status: PASS` or `Status: FAIL`. Review specs ONLY — do NOT read source code. NEVER use WebSearch or WebFetch."
 - Commit: `[gate:spec-reviewer] Review report - PASS|FAIL`
 
 The reviewer checks:
@@ -911,6 +927,20 @@ The reviewer checks:
 3. Completeness (every component has docs, every behavior has tests)
 4. Clarity (no ambiguous language)
 5. Acceptance criteria coverage (every module has acceptance criteria)
+
+### Gate Check
+
+```bash
+# True only if the report has at least one "<label>: PASS" line and no other value for that label.
+# Prose that mentions FAIL is ignored; a missing report or verdict does not pass.
+verdict_pass() {
+  local lines
+  lines=$(grep -iE "^[[:space:]>#*-]*$2[*]*:" "$1" 2>/dev/null | tr -d ' \t\r>#*`-')
+  [ -n "$lines" ] && ! printf '%s\n' "$lines" | grep -qivE "^$2:PASS([^[:alpha:]|/].*)?$"
+}
+
+verdict_pass workspace/raw/specs/review-notes.md Status || { echo "BLOCKED: Spec review failed"; }
+```
 
 ### Remediation Loop (up to 3 attempts)
 
@@ -921,7 +951,7 @@ max_attempts=3
 while [ $attempt -lt $max_attempts ]; do
   # Run spec-reviewer
   # If PASS: tag and proceed
-  if grep -q "Status: PASS" workspace/raw/specs/review-notes.md; then
+  if verdict_pass workspace/raw/specs/review-notes.md Status; then
     git tag -a gate-2-pass -m "Gate 2 passed: spec-reviewer"
     break
   fi

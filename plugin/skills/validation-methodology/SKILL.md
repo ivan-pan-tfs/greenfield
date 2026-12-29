@@ -230,12 +230,14 @@ digraph gate_evaluation {
 
 ### Gate 1 (spec-verifier, after Layer 3)
 
-- [ ] Zero contradictions between specs
-- [ ] All crypto claims and constants verified against source (not assumed)
-- [ ] Every behavioral claim has a provenance citation
-- [ ] Assumed claims are a small minority — most claims have direct evidence. A module dominated by assumptions needs more intelligence gathering before proceeding
-- [ ] All modules have specs
-- [ ] Zero uncited behavioral claims in output candidates
+This is the complete list. The report gives PASS or FAIL with evidence for each one; any FAIL fails the gate.
+
+- [ ] **G1-1 Contradictions:** Zero contradictions between specs
+- [ ] **G1-2 Constants:** Crypto claims, constants and field names verified against source (not assumed)
+- [ ] **G1-3 Gaps:** No gap that would block reimplementing from the specs alone (e.g., an undocumented schema). Test vectors are not expected yet; Layer 4 writes them
+- [ ] **G1-4 Citations:** Every behavioral claim has a provenance citation. Report coverage per module
+- [ ] **G1-5 Confidence:** Assumed claims are a small minority in every module — most claims have direct evidence. A module dominated by assumptions needs more intelligence gathering before proceeding
+- [ ] **G1-6 Coverage:** All modules in the module map have specs
 
 ### Gate 2 (spec-reviewer, after Layer 4)
 
@@ -344,7 +346,7 @@ Every Layer 3 spec file ends with:
 
 - [ ] All raw specs have clean counterparts in `workspace/output/`
 - [ ] Zero source code identifiers in the output files
-- [ ] All 17 contamination detection patterns return 0 on `workspace/output/` (see Implementation Leakage Definition)
+- [ ] Every contamination-judge verdict on `workspace/output/specs/` is PASS (see Implementation Leakage Definition)
 - [ ] All behavioral information preserved (feature count, AC count identical)
 - [ ] Provenance metadata preserved (confidence, source types present)
 - [ ] Validation artifacts sanitized and copied to the output

@@ -1,6 +1,6 @@
 # Independent Pi / Oh My Pi port
 
-This is a fork of Prime Radiant's Greenfield, with additive Pi/OMP conversion assets. The original README, license, skills, commands and agents remain upstream files. Exceptions, to keep when merging upstream until upstream has equivalent fixes: `commands/analyze.md` has corrected gate scripts (covered by `tests/gates.test.mjs`), keeps sanitized citations without raw refs to match `/sanitize`, and drops a hardcoded module count; `skills/second-pass-review/` and `skills/fidelity-validation/` have matching wording. This document and docs/pi-omp.md describe the port; upstream's README still describes its original host.
+This is a fork of Prime Radiant's Greenfield, with additive Pi/OMP conversion assets. The original README, license, skills, commands and agents remain upstream files. Exceptions, to keep when merging upstream until upstream has equivalent fixes: `commands/analyze.md` has corrected gate scripts (covered by `tests/gates.test.mjs`), keeps sanitized citations without raw refs to match `/sanitize`, drops a hardcoded module count, replaces undefined Gate 1 checks "#8-14" with the list G1-1 to G1-6 in `skills/validation-methodology/`, and reads Gate 1, 1b and 2 results as explicit verdict lines; `skills/second-pass-review/` and `skills/fidelity-validation/` have matching wording. This document and docs/pi-omp.md describe the port; upstream's README still describes its original host.
 
 ## Layout and source of truth
 
