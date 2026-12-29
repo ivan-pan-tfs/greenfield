@@ -34,10 +34,11 @@ Keep npm dependency directories out of commits without modifying the original .g
 
 Generated `plugin/references/greenfield/source.json` has the original repository/license, `upstreamMergeBase` from `git merge-base HEAD upstream/main`, and a `sourceTreeHash` over canonical inputs. No source SHA is hardcoded in the build or converter. The SHA-256 hash includes relative file names, byte lengths and exact bytes, in sorted traversal order of skills/, commands/, agents/, then LICENSE. If upstream/main or history is unavailable (archive or shallow checkout), upstreamMergeBase is null and the canonical tree hash remains the authoritative reproducibility record. It also captures uncommitted canonical changes that a Git commit alone would miss. The hash is provenance, not a security attestation.
 
-Keep main as upstream-tracking history; do all port work on pi-omp. Preserve the fork's origin and original upstream remotes. Never push to upstream, rewrite main or force-push. Initial local branch setup, if necessary:
+The port ships on main, the fork's default branch. Do port work and upstream merges on pi-omp, then fast-forward main to it so both branches stay identical. Pristine upstream history is upstream/main. Preserve the fork's origin and original upstream remotes. Never push to upstream, rewrite main or force-push. Initial remote setup, if necessary:
 
 ```sh
-git branch --set-upstream-to=upstream/main main
+git remote add upstream https://github.com/prime-radiant-inc/greenfield.git
+git remote set-url --push upstream DISABLED
 ```
 
 For each sync, start with a clean worktree:
@@ -53,9 +54,12 @@ npm run smoke
 # Review canonical changes, conversion output, provenance and test results.
 # Stage explicit changed port/source paths, then commit the reviewed merge/output.
 git push origin pi-omp
+git switch main
+git merge --ff-only pi-omp
+git push origin main
 ```
 
-Do not merge port-only additions back into main. Updating local main is optional: while on main, `git merge --ff-only upstream/main`, then return to pi-omp. Keep upstream's push URL disabled when configured. Resolve upstream source changes in the canonical root, not generated skill copies. New skill directories and changed methodology are discovered automatically; regenerate after each merge. Tests exercise synthetic added skills/assets and changed source through isolated sourceRoot/outputRoot fixtures.
+Keep upstream's push URL disabled. Resolve upstream source changes in the canonical root, not generated skill copies. New skill directories and changed methodology are discovered automatically; regenerate after each merge. Tests exercise synthetic added skills/assets and changed source through isolated sourceRoot/outputRoot fixtures.
 
 ## Boundaries
 
