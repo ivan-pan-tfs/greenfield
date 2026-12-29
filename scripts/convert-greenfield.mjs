@@ -182,8 +182,8 @@ function document(text, name, rootRelative) {
 }
 
 /** Generate portable content from canonical root inputs; never mutate the source. */
-export async function convertGreenfield(root, { sourceRoot = repository } = {}) {
-  const provenance = await sourceProvenance(sourceRoot);
+export async function convertGreenfield(root, { sourceRoot = repository, recorded } = {}) {
+  const provenance = await sourceProvenance(sourceRoot, recorded);
   const skills = (await readdir(join(sourceRoot, 'skills'), { withFileTypes: true }))
     .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
   for (const name of [...skills, 'greenfield-analyze', 'greenfield-sanitize']) {
@@ -210,7 +210,7 @@ export async function convertGreenfield(root, { sourceRoot = repository } = {}) 
   return { ...provenance, skills: [...skills, 'greenfield-analyze', 'greenfield-sanitize'] };
 }
 /** Hash only canonical inputs, including relative names; works without a Git checkout. */
-export async function sourceProvenance(sourceRoot) {
+export async function sourceProvenance(sourceRoot, recorded) {
   const hash = createHash('sha256');
   async function add(relative) {
     const path = join(sourceRoot, relative);
@@ -227,10 +227,12 @@ export async function sourceProvenance(sourceRoot) {
   for (const name of ['skills','commands','agents']) await add(name);
   const license = await readFile(join(sourceRoot,'LICENSE'));
   hash.update(JSON.stringify(['LICENSE',license.length]) + '\n').update(license);
-  let upstreamMergeBase = null;
+  const sourceTreeHash = hash.digest('hex');
+  // Without upstream/main, the recorded base still holds while the inputs are byte-identical.
+  let upstreamMergeBase = recorded?.sourceTreeHash === sourceTreeHash ? recorded.upstreamMergeBase ?? null : null;
   try {
     upstreamMergeBase = execFileSync('git',['merge-base','HEAD','upstream/main'],
       {cwd:sourceRoot,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
   } catch { /* Archive/shallow clone: canonical hash remains authoritative. */ }
-  return {...GREENFIELD_SOURCE, upstreamMergeBase, sourceTreeHash:hash.digest('hex')};
+  return {...GREENFIELD_SOURCE, upstreamMergeBase, sourceTreeHash};
 }

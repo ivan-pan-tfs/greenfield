@@ -957,7 +957,7 @@ Layers 1–4 are complete. Gate 2 has signed off. The workspace now contains:
 
 **This is already the most useful artifact for most users.** Every behavioral claim carries a `<!-- cite: source/file:L42-L58 -->` pointer back to the source. You can grep for any identifier and find where it lives.
 
-**Layers 5–7 exist for a narrower purpose: producing specs an implementor can use without seeing the source.** They strip every source identifier, internal name, and provenance citation from the specs, rewriting them from understanding so an implementor with zero source access can rebuild the product. Typical reasons to run them:
+**Layers 5–7 exist for a narrower purpose: producing specs an implementor can use without seeing the source.** They strip every source identifier, internal name, and raw source reference from the specs (citations keep only their source type, confidence and agent), rewriting them from understanding so an implementor with zero source access can rebuild the product. Typical reasons to run them:
 
 1. The implementor cannot legally see the source (e.g., clean-room legal separation, external audit, compliance).
 2. You want to rewrite from scratch with zero code-bias from the original.
@@ -966,7 +966,7 @@ Layers 1–4 are complete. Gate 2 has signed off. The workspace now contains:
 **Costs of running Layers 5–7:**
 
 - Additional agent dispatches and wall-clock time.
-- Output is smaller (provenance citations and internal examples are removed).
+- Output is smaller (raw source references and internal examples are removed).
 - Citation traceability is lost in `workspace/output/` — you lose the ability to grep-to-source.
 - Every round of sanitization must be second-pass-reviewed (Layer 6) and fidelity-validated (Layer 7), so contamination disputes add more rounds.
 
@@ -979,8 +979,8 @@ echo "Layers 1–4 complete. Raw specs with full provenance are at:"
 echo "  $WORKSPACE/raw/specs/"
 echo ""
 echo "You can stop here and use those directly, or continue to Layers 5–7 to"
-echo "produce sanitized specs (implementation details stripped, provenance"
-echo "removed)."
+echo "produce sanitized specs (implementation details and source references"
+echo "stripped; citations keep only source type, confidence and agent)."
 echo ""
 echo "Run Layers 5–7 (sanitization + second-pass review + fidelity)?"
 echo "  [y]   yes, produce sanitized specs in $WORKSPACE/output/"
@@ -1018,7 +1018,7 @@ legal/compliance requirement, third-party handoff).
 
 You do NOT need this if you have legitimate access to the source and want
 comprehensive behavioral documentation — the raw specs are strictly more
-informative, because they include provenance citations.
+informative, because their citations point back to the source.
 
 Re-ask the question.
 ```
@@ -1034,7 +1034,7 @@ The sanitization is the most critical step in the pipeline. It MUST produce spec
 Because specs are large, dispatch one `greenfield:sanitizer` per domain group (4-5 raw module specs → 1 output domain spec). This keeps each agent's context manageable.
 
 For each domain group, dispatch `greenfield:sanitizer`:
-- Prompt: "Workspace: `<workspace-path>`. Follow the **spec-sanitization skill**, especially the Rewrite Rule and the External System Exception. Read these raw specs: [list of raw module spec paths]. Understand the behaviors they describe. Then WRITE a fresh output domain spec to `workspace/output/specs/domains/<domain-name>.md`. Do NOT copy text from raw specs — rewrite every sentence from your understanding. The output specs must contain ONLY: behavioral descriptions, user-facing identifiers (env vars, CLI flags, config keys, API fields, protocol constants), and numeric constants. No function names, no variable names, no minified identifiers, no internal feature flags, no telemetry event names, no source paths, no provenance citations. **Exception:** External system contracts (database schemas, third-party API fields, external CLI tool flags, imposed file formats) document systems the app does not own — preserve their details as behavioral constraints. The test: could someone read this spec with zero access to the source code and understand every word?"
+- Prompt: "Workspace: `<workspace-path>`. Follow the **spec-sanitization skill**, especially the Rewrite Rule and the External System Exception. Read these raw specs: [list of raw module spec paths]. Understand the behaviors they describe. Then WRITE a fresh output domain spec to `workspace/output/specs/domains/<domain-name>.md`. Do NOT copy text from raw specs — rewrite every sentence from your understanding. The output specs must contain ONLY: behavioral descriptions, user-facing identifiers (env vars, CLI flags, config keys, API fields, protocol constants), and numeric constants. No function names, no variable names, no minified identifiers, no internal feature flags, no telemetry event names, no source paths. Keep provenance citations, transformed per the skill: drop `ref` from raw citations, preserve `source`, `confidence`, `agent` and `corroborated_by`, and pass public citations through unchanged. **Exception:** External system contracts (database schemas, third-party API fields, external CLI tool flags, imposed file formats) document systems the app does not own — preserve their details as behavioral constraints. The test: could someone read this spec with zero access to the source code and understand every word?"
 - Commit: `[L5:spec-sanitizer] Rewrite <domain-name> domain spec to output/`
 
 Similarly dispatch sanitizers for:
@@ -1055,16 +1055,24 @@ Write sanitization report to `workspace/output/sanitization-report.md` — this 
 After all sanitizers complete, run LLM judge verification. Batch the output specs files into groups of 4-5 and dispatch one `greenfield:analyzer` per batch as a contamination-judge.
 
 For each batch, dispatch `greenfield:analyzer`:
-- Prompt: "Role: contamination-judge (Layer 5 verification). Follow the **spec-sanitization skill**, specifically the reimplementor test. Workspace: `<workspace-path>`. Read these output specs end-to-end: [list of 4-5 files from `workspace/output/specs/`]. For every identifier, name, path, or reference in each file, apply the reimplementor test: would someone with zero access to the source code understand this term? External contract files (database.md, api-*.md, cli-*.md, format-*.md) document systems the app doesn't own — their contents are behavioral constraints, not contamination. Produce a structured verdict for each file: PASS or FAIL with specific findings. Write verdicts to `workspace/raw/audit/contamination-judge-batch-N.md`."
+- Prompt: "Role: contamination-judge (Layer 5 verification). Follow the **spec-sanitization skill**, specifically the reimplementor test. Workspace: `<workspace-path>`. Read these output specs end-to-end: [list of 4-5 files from `workspace/output/specs/`]. For every identifier, name, path, or reference in each file, apply the reimplementor test: would someone with zero access to the source code understand this term? External contract files (database.md, api-*.md, cli-*.md, format-*.md) document systems the app doesn't own — their contents are behavioral constraints, not contamination. Produce a structured verdict for each file: a line reading exactly `VERDICT: PASS` or `VERDICT: FAIL`, then specific findings. Write verdicts to `workspace/raw/audit/contamination-judge-batch-N.md`."
 - Dispatch all batches in parallel
 - Commit: `[L5:contamination-judge] Contamination verification batch N`
 
 ```bash
+# True only if the report has at least one "<label>: PASS" line and no other value for that label.
+# Prose that mentions FAIL is ignored; a missing report or verdict does not pass.
+verdict_pass() {
+  local lines
+  lines=$(grep -iE "^[[:space:]>#*-]*$2[*]*:" "$1" 2>/dev/null | tr -d ' \t\r>#*`-')
+  [ -n "$lines" ] && ! printf '%s\n' "$lines" | grep -qivE "^$2:PASS([^[:alpha:]|/].*)?$"
+}
+
 # Check all judge verdicts
 FAIL=0
 for verdict in workspace/raw/audit/contamination-judge-batch-*.md; do
-  if grep -qi "FAIL" "$verdict" 2>/dev/null; then
-    echo "LAYER 5 CONTAMINATION CHECK: FAIL in $verdict"
+  if ! verdict_pass "$verdict" VERDICT; then
+    echo "LAYER 5 CONTAMINATION CHECK: FAIL or no verdict in $verdict"
     FAIL=1
   fi
 done
@@ -1097,15 +1105,15 @@ Layer 6 is an independent review of `workspace/output/`. Three parallel agents a
 Dispatch all three in parallel:
 
 **structural-leakage-reviewer** → `greenfield:analyzer`:
-- Prompt: "Role: structural-leakage-reviewer (Layer 6 Audit). Follow the **second-pass-review skill** structural-leakage-reviewer section. Workspace: `<workspace-path>`. Read ONLY from `workspace/output/specs/`. Apply LLM-based semantic review for all 8 structural leakage categories (SL-1 through SL-8): module names in headers, Part N: headers, module counts, cross-module sections, module IDs, interface consumption tables, domain-to-module mappings, raw paths. For each finding, apply contextual judgment — would an implementor encounter this structure without seeing the source? Write detailed report to `workspace/raw/audit/structural-leakage.md`. Write summary (PASS/FAIL only, no remediation details, no file names, no examples of what was found) to `workspace/output/audit/structural-summary.md`. Do NOT read `workspace/raw/` for any reason."
+- Prompt: "Role: structural-leakage-reviewer (Layer 6 Audit). Follow the **second-pass-review skill** structural-leakage-reviewer section. Workspace: `<workspace-path>`. Read ONLY from `workspace/output/specs/`. Apply LLM-based semantic review for all 8 structural leakage categories (SL-1 through SL-8): module names in headers, Part N: headers, module counts, cross-module sections, module IDs, interface consumption tables, domain-to-module mappings, raw paths. For each finding, apply contextual judgment — would an implementor encounter this structure without seeing the source? Write detailed report to `workspace/raw/audit/structural-leakage.md`. Write summary (PASS/FAIL only, no remediation details, no file names, no examples of what was found) to `workspace/output/audit/structural-summary.md`, including a line reading exactly `Overall: PASS` or `Overall: FAIL`. Do NOT read `workspace/raw/` for any reason."
 - Commit: `[L6:structural-leakage-reviewer] Structural audit - PASS|FAIL`
 
 **content-contamination-reviewer** → `greenfield:analyzer`:
-- Prompt: "Role: content-contamination-reviewer (Layer 6 Audit). Follow the **second-pass-review skill** content-contamination-reviewer section. Workspace: `<workspace-path>`. Read ONLY from `workspace/output/specs/`. Apply LLM-based semantic review for all 12 content contamination categories (CC-1 through CC-12): minified IDs, line numbers, source paths, internal function/class names, code structure language, IPC channels, store properties, feature flags, CSS classes, DB schemas, internal filenames, state selectors. Apply false positive guidance from the skill — use contextual judgment rather than pattern matching alone. Write detailed report to `workspace/raw/audit/content-contamination.md`. Write summary (PASS/FAIL only, no remediation details, no file names, no examples of what was found) to `workspace/output/audit/content-summary.md`. Do NOT read `workspace/raw/` for any reason."
+- Prompt: "Role: content-contamination-reviewer (Layer 6 Audit). Follow the **second-pass-review skill** content-contamination-reviewer section. Workspace: `<workspace-path>`. Read ONLY from `workspace/output/specs/`. Apply LLM-based semantic review for all 12 content contamination categories (CC-1 through CC-12): minified IDs, line numbers, source paths, internal function/class names, code structure language, IPC channels, store properties, feature flags, CSS classes, DB schemas, internal filenames, state selectors. Apply false positive guidance from the skill — use contextual judgment rather than pattern matching alone. Write detailed report to `workspace/raw/audit/content-contamination.md`. Write summary (PASS/FAIL only, no remediation details, no file names, no examples of what was found) to `workspace/output/audit/content-summary.md`, including a line reading exactly `Overall: PASS` or `Overall: FAIL`. Do NOT read `workspace/raw/` for any reason."
 - Commit: `[L6:content-contamination-reviewer] Content audit - PASS|FAIL`
 
 **behavioral-completeness-reviewer** → `greenfield:analyzer`:
-- Prompt: "Role: behavioral-completeness-reviewer (Layer 6 Audit). Follow the **second-pass-review skill** behavioral-completeness-reviewer section. Workspace: `<workspace-path>`. Read ONLY from `workspace/output/specs/`, `workspace/output/test-vectors/`, `workspace/output/validation/`. Apply LLM-based semantic review for all 9 completeness categories (BC-1 through BC-9): SPEC ID coverage, state machines, error conditions, edge cases, decision trees, AC-to-SPEC linkage, test vector coverage, constant preservation, requirement levels. Write detailed report to `workspace/raw/audit/behavioral-completeness.md`. Write summary (PASS/FAIL only) to `workspace/output/audit/completeness-summary.md`. Do NOT read `workspace/raw/` for any reason."
+- Prompt: "Role: behavioral-completeness-reviewer (Layer 6 Audit). Follow the **second-pass-review skill** behavioral-completeness-reviewer section. Workspace: `<workspace-path>`. Read ONLY from `workspace/output/specs/`, `workspace/output/test-vectors/`, `workspace/output/validation/`. Apply LLM-based semantic review for all 9 completeness categories (BC-1 through BC-9): SPEC ID coverage, state machines, error conditions, edge cases, decision trees, AC-to-SPEC linkage, test vector coverage, constant preservation, requirement levels. Write detailed report to `workspace/raw/audit/behavioral-completeness.md`. Write summary (PASS/FAIL only) to `workspace/output/audit/completeness-summary.md`, including a line reading exactly `Overall: PASS` or `Overall: FAIL`. Do NOT read `workspace/raw/` for any reason."
 - Commit: `[L6:behavioral-completeness-reviewer] Completeness audit - PASS|FAIL`
 
 ### Phase 2: Deep-Read Audit
@@ -1115,7 +1123,7 @@ After Phase 1 completes (regardless of PASS/FAIL), dispatch deep-read auditors. 
 Batch the output specs files into groups of 4-5 and dispatch one `greenfield:analyzer` per batch:
 
 **deep-read-auditor** (one per batch) → `greenfield:analyzer`:
-- Prompt: "Role: deep-read auditor (Layer 6, Phase 2). Follow the **second-pass-review skill** Deep Contextual Audit Protocol. Workspace: `<workspace-path>`. Read these files END TO END: `workspace/output/specs/domains/<file1>.md`, `workspace/output/specs/domains/<file2>.md`, ... For every identifier, name, or reference, apply the test: would an implementor encounter this exact string without seeing the source code? If not, it is contamination. Write findings to `workspace/raw/audit/deep-read-batch-N.md`. Do NOT read `workspace/raw/`."
+- Prompt: "Role: deep-read auditor (Layer 6, Phase 2). Follow the **second-pass-review skill** Deep Contextual Audit Protocol. Workspace: `<workspace-path>`. Read these files END TO END: `workspace/output/specs/domains/<file1>.md`, `workspace/output/specs/domains/<file2>.md`, ... For every identifier, name, or reference, apply the test: would an implementor encounter this exact string without seeing the source code? If not, it is contamination. Give each file a line reading exactly `VERDICT: PASS` or `VERDICT: FAIL`. Write findings to `workspace/raw/audit/deep-read-batch-N.md`. Do NOT read `workspace/raw/`."
 - Dispatch all batches in parallel
 - Commit: `[L6:deep-read-auditor] Deep-read audit batch N - PASS|FAIL`
 
@@ -1128,12 +1136,23 @@ If any deep-read auditor reports FAIL, the entire Layer 6 audit is FAIL — even
 ### Audit Gate Check
 
 ```bash
-# All three audit summaries must exist and show PASS
+# True only if the report has at least one "<label>: PASS" line and no other value for that label.
+# Prose that mentions FAIL is ignored; a missing report or verdict does not pass.
+verdict_pass() {
+  local lines
+  lines=$(grep -iE "^[[:space:]>#*-]*$2[*]*:" "$1" 2>/dev/null | tr -d ' \t\r>#*`-')
+  [ -n "$lines" ] && ! printf '%s\n' "$lines" | grep -qivE "^$2:PASS([^[:alpha:]|/].*)?$"
+}
+
+# All three audit summaries and every deep-read report must exist and show PASS
 mkdir -p workspace/output/audit/
 
 for report in structural-summary content-summary completeness-summary; do
   [ -f "workspace/output/audit/${report}.md" ] || { echo "BLOCKED: Missing audit report: ${report}"; exit 1; }
-  grep -qi "FAIL" "workspace/output/audit/${report}.md" && { echo "BLOCKED: Audit FAIL in ${report}"; }
+  verdict_pass "workspace/output/audit/${report}.md" Overall || echo "BLOCKED: Audit FAIL or no overall verdict in ${report}"
+done
+for report in workspace/raw/audit/deep-read-*.md; do
+  verdict_pass "$report" VERDICT || echo "BLOCKED: Deep-read FAIL or no verdict in ${report}"
 done
 ```
 
@@ -1144,13 +1163,13 @@ attempt=0
 max_attempts=3
 
 while [ $attempt -lt $max_attempts ]; do
-  # Check if all three audits passed
+  # Check if all three audits and every deep read passed (verdict_pass is defined in the gate check above)
   all_pass=true
   for report in structural-summary content-summary completeness-summary; do
-    if grep -qi "FAIL" "workspace/output/audit/${report}.md" 2>/dev/null; then
-      all_pass=false
-      break
-    fi
+    verdict_pass "workspace/output/audit/${report}.md" Overall || all_pass=false
+  done
+  for report in workspace/raw/audit/deep-read-*.md; do
+    verdict_pass "$report" VERDICT || all_pass=false
   done
 
   if $all_pass; then
@@ -1167,7 +1186,7 @@ while [ $attempt -lt $max_attempts ]; do
   # 1. Read detailed reports from workspace/raw/audit/
   # 2. Re-sanitize affected files using greenfield:sanitizer
   #    with targeted prompts referencing specific failed categories
-  # 3. Re-run all three audit agents
+  # 3. Re-run all three audit agents, and the deep-read auditors for affected files
 
   if [ $attempt -ge $max_attempts ]; then
     echo "FATAL: Independent audit failed after $max_attempts remediation attempts"
@@ -1186,7 +1205,7 @@ After Layer 6 confirms the output specs are free of contamination, Layer 7 check
 
 ### Dispatch: Fidelity Cross-Validators
 
-Batch the 22 raw module specs into groups of 4-5. For each batch, dispatch `greenfield:analyzer`:
+Batch the raw module specs into groups of 4-5. For each batch, dispatch `greenfield:analyzer`:
 - Prompt: "Role: fidelity-validator. Follow the **fidelity-validation skill**. Workspace: `<workspace-path>`. Read these raw specs: [list]. Read the corresponding output domain spec: [list]. For each behavioral claim in the raw specs (numeric constants, error conditions, decision branches, state transitions, features), verify it appears in the output spec with equal precision. Write findings to `workspace/raw/audit/fidelity-batch-N.md` using Status: MATCH | WEAKENED | MISSING | CHANGED."
 - Dispatch all batches in parallel
 - Commit: `[L7:fidelity-validator] Fidelity check batch N`

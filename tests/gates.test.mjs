@@ -62,4 +62,39 @@ for (const file of ['commands/analyze.md', 'plugin/skills/greenfield-analyze/SKI
       assert.equal(run.stdout.includes('BLOCKED'), blocked, run.stdout + run.stderr);
     });
   }
+
+  const judge = 'raw/audit/contamination-judge-batch-1.md';
+  for (const [name, content, status] of [
+    ['accepts PASS text that mentions FAIL', 'FILE: a.md\nVERDICT: PASS\n0 FAIL findings\n', 0],
+    ['accepts bold verdicts with a note', '- **VERDICT:** PASS (0 FAIL)\n**Verdict**: PASS\n', 0],
+    ['rejects one failing file among passes', 'VERDICT: PASS\nVERDICT: FAIL\n', 1],
+    ['rejects a report without a verdict', 'looks fine\n', 1],
+    ['rejects an unfilled template', 'VERDICT: PASS | FAIL\n', 1],
+    ['rejects a qualified pass', 'VERDICT: PASS WITH ISSUES\n', 1],
+    ['rejects missing reports', null, 1],
+  ]) {
+    test(`${file}: Layer 5 ${name}`, async t => {
+      const run = await gate(t, file, 'LAYER 5 PASSED', content === null ? {} : { [judge]: content });
+      assert.equal(run.status, status, run.stdout + run.stderr);
+    });
+  }
+  const clean = {
+    'output/audit/structural-summary.md': 'SL-1: PASS\nOverall: PASS\n0 FAIL findings\n',
+    'output/audit/content-summary.md': '- Overall: PASS\n',
+    'output/audit/completeness-summary.md': '**Overall:** PASS\n',
+    'raw/audit/deep-read-batch-1.md': 'VERDICT: PASS\n',
+  };
+  const { 'raw/audit/deep-read-batch-1.md': _, ...noDeepRead } = clean;
+  for (const [name, files, blocked] of [
+    ['accepts passing reports that mention FAIL', clean, false],
+    ['blocks a failing summary', { ...clean, 'output/audit/content-summary.md': 'Overall: FAIL\n' }, true],
+    ['blocks a summary without an overall verdict', { ...clean, 'output/audit/content-summary.md': 'CC-1: PASS\n' }, true],
+    ['blocks a failing deep read', { ...clean, 'raw/audit/deep-read-batch-2.md': 'VERDICT: FAIL\n' }, true],
+    ['blocks missing deep reads', noDeepRead, true],
+  ]) {
+    test(`${file}: Layer 6 ${name}`, async t => {
+      const run = await gate(t, file, 'Missing audit report', files);
+      assert.equal(run.stdout.includes('BLOCKED'), blocked, run.stdout + run.stderr);
+    });
+  }
 }

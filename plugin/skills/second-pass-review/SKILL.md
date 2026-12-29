@@ -283,7 +283,7 @@ This test catches everything: minified gibberish, internal function names, inter
 - IDE names: `PyCharm`, `GoLand`, `VSCode`
 
 For each file, report:
-1. PASS or FAIL
+1. A line reading exactly `VERDICT: PASS` or `VERDICT: FAIL`
 2. If FAIL: exact line numbers and the contaminating text
 3. Brief explanation of why it's contamination (applying the test above)
 
@@ -381,7 +381,7 @@ Write detailed report to `workspace/raw/audit/structural-leakage.md`:
 
 Write summary to `workspace/output/audit/structural-summary.md`:
 - Per-category: PASS/FAIL only
-- Overall: PASS/FAIL
+- Overall: a line reading exactly `Overall: PASS` or `Overall: FAIL` (the gate script reads this line)
 - Report counts only (e.g., "N findings in M files"); the per-finding examples live in the detailed raw-side report.
 
 ---
@@ -475,7 +475,7 @@ Write detailed report to `workspace/raw/audit/content-contamination.md`:
 
 Write summary to `workspace/output/audit/content-summary.md`:
 - Per-category: PASS/FAIL only
-- Overall: PASS/FAIL
+- Overall: a line reading exactly `Overall: PASS` or `Overall: FAIL` (the gate script reads this line)
 - Report counts only (e.g., "N findings in M files"); the per-finding examples live in the detailed raw-side report.
 
 ---
@@ -532,7 +532,7 @@ Write detailed report to `workspace/raw/audit/behavioral-completeness.md`:
 
 Write summary to `workspace/output/audit/completeness-summary.md`:
 - Per-category: PASS/FAIL with counts only
-- Overall: PASS/FAIL
+- Overall: a line reading exactly `Overall: PASS` or `Overall: FAIL` (the gate script reads this line)
 
 ---
 

@@ -132,7 +132,7 @@ Each agent is dispatched as `greenfield:analyzer` since they need to read both r
 - Contamination (that's the Layer 6 audit's job)
 - Structural organization (output specs may organize differently than raw — that's fine)
 - Prose quality (rewording is expected)
-- Provenance citations (these are intentionally stripped)
+- Raw `ref` paths in provenance citations (intentionally removed; the rest of each citation is preserved)
 
 ## Relationship to Other Skills
 

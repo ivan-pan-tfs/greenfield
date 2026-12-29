@@ -1,6 +1,6 @@
 # Independent Pi / Oh My Pi port
 
-This is a fork of Prime Radiant's Greenfield, with additive Pi/OMP conversion assets. The original README, license, skills, commands and agents remain upstream files. One exception: `commands/analyze.md` carries a local fix so the Layer 2, 3, 4 and 7 gate scripts no longer pass on zero or missing counts (covered by `tests/gates.test.mjs`); keep it when merging upstream until upstream has an equivalent fix. This document and docs/pi-omp.md describe the port; upstream's README still describes its original host.
+This is a fork of Prime Radiant's Greenfield, with additive Pi/OMP conversion assets. The original README, license, skills, commands and agents remain upstream files. Exceptions, to keep when merging upstream until upstream has equivalent fixes: `commands/analyze.md` has corrected gate scripts (covered by `tests/gates.test.mjs`), keeps sanitized citations without raw refs to match `/sanitize`, and drops a hardcoded module count; `skills/second-pass-review/` and `skills/fidelity-validation/` have matching wording. This document and docs/pi-omp.md describe the port; upstream's README still describes its original host.
 
 ## Layout and source of truth
 
@@ -32,7 +32,7 @@ Keep npm dependency directories out of commits without modifying the original .g
 
 ## Provenance and upstream sync
 
-Generated `plugin/references/greenfield/source.json` has the original repository/license, `upstreamMergeBase` from `git merge-base HEAD upstream/main`, and a `sourceTreeHash` over canonical inputs. No source SHA is hardcoded in the build or converter. The SHA-256 hash includes relative file names, byte lengths and exact bytes, in sorted traversal order of skills/, commands/, agents/, then LICENSE. If upstream/main or history is unavailable (archive or shallow checkout), upstreamMergeBase is null and the canonical tree hash remains the authoritative reproducibility record. It also captures uncommitted canonical changes that a Git commit alone would miss. The hash is provenance, not a security attestation.
+Generated `plugin/references/greenfield/source.json` has the original repository/license, `upstreamMergeBase` from `git merge-base HEAD upstream/main`, and a `sourceTreeHash` over canonical inputs. No source SHA is hardcoded in the build or converter. The SHA-256 hash includes relative file names, byte lengths and exact bytes, in sorted traversal order of skills/, commands/, agents/, then LICENSE. If upstream/main or history is unavailable (fresh clone, archive or shallow checkout), the recorded upstreamMergeBase is kept while the hash is unchanged and becomes null otherwise; the canonical tree hash remains the authoritative reproducibility record. It also captures uncommitted canonical changes that a Git commit alone would miss. The hash is provenance, not a security attestation.
 
 The port ships on main, the fork's default branch. Do port work and upstream merges on pi-omp, then fast-forward main to it so both branches stay identical. Pristine upstream history is upstream/main. Preserve the fork's origin and original upstream remotes. Never push to upstream, rewrite main or force-push. Initial remote setup, if necessary:
 
